@@ -1,0 +1,6 @@
+{
+  "name": "For Nandini — 3D Birthday Heirloom",
+  "description": "An interactive 3D birthday keepsake and six-chapter digital letter from Manish to Nandini for her 15th birthday on 24 December.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

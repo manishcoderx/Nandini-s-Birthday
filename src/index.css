@@ -1,0 +1,229 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    height: 100%;
+    width: 100%;
+    scroll-behavior: smooth;
+    background-color: #e6dccd;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: none;
+    touch-action: pan-y;
+    background-color: #e6dccd;
+  }
+
+  #root {
+    min-height: 100%;
+    width: 100%;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid #964955;
+    outline-offset: 2px;
+  }
+}
+
+/* Soft floating scroll cue using compositor-only transform/opacity */
+@keyframes gentleBob {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+.scroll-bob {
+  animation: gentleBob 2.6s ease-in-out infinite;
+}
+
+.reveal-section {
+  transition:
+    opacity 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 580ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.safe-pb {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.safe-pt {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.portrait-protected {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+@keyframes sigDraw {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.sig-idle .sig-stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.sig-active .sig-stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  animation-name: sigDraw;
+  animation-fill-mode: forwards;
+}
+
+/* Slow, unhurried human writing rhythm (~6.7s total with tiny pen-lift pauses) */
+.sig-active .sig-s1 {
+  animation-duration: 1.75s;
+  animation-delay: 0.25s;
+  animation-timing-function: cubic-bezier(0.36, 0.08, 0.24, 1);
+}
+
+.sig-active .sig-s2 {
+  animation-duration: 2.65s;
+  animation-delay: 2.18s;
+  animation-timing-function: cubic-bezier(0.32, 0.05, 0.26, 1);
+}
+
+.sig-active .sig-s3 {
+  animation-duration: 0.24s;
+  animation-delay: 5.08s;
+  animation-timing-function: ease-out;
+}
+
+.sig-active .sig-s4 {
+  animation-duration: 1.25s;
+  animation-delay: 5.45s;
+  animation-timing-function: cubic-bezier(0.28, 0.1, 0.22, 1);
+}
+
+@keyframes balloonFloat {
+  0%,
+  100% {
+    transform: translate(-50%, 0px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(-50%, -14px) rotate(2.5deg);
+  }
+}
+
+.cake-balloon-float {
+  animation: balloonFloat 5.6s ease-in-out infinite;
+}
+
+@keyframes popRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.35);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.1);
+    opacity: 0;
+  }
+}
+
+.cake-pop-ring {
+  animation: popRing 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes candleFlicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(-1deg);
+  }
+  50% {
+    transform: scale(0.92, 1.09) rotate(1.5deg);
+  }
+}
+
+.cake-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: candleFlicker 0.65s ease-in-out infinite;
+}
+
+@keyframes smokeRise {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-22px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.cake-smoke {
+  animation: smokeRise 2.2s ease-out forwards;
+}
+
+@keyframes guidePulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.cake-guide-pulse {
+  animation: guidePulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .scroll-bob,
+  .cake-balloon-float,
+  .cake-flame,
+  .cake-guide-pulse {
+    animation: none;
+  }
+  .reveal-section {
+    transition-duration: 0.01ms !important;
+  }
+  .sig-idle .sig-stroke,
+  .sig-active .sig-stroke {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}
