@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface PortraitFrameProps {
   src: string;
@@ -24,9 +24,11 @@ function FourPointStar({ className }: { className?: string }) {
 }
 
 /**
- * Modern editorial portrait showcase tailored to Nandini's watercolor portraits:
- * blends pure-white backgrounds seamlessly into luminous warm cream/blush auras
- * via mix-blend-multiply so zero harsh rectangular cutout or antique gilt mat appears.
+ * Editorial portrait showcase tailored to Nandini's watercolor portraits:
+ * - variant="arch" (Portrait 01): Clean modern stacked-card editorial frame
+ *   (no oval crop, no dashed rings) with smooth scroll-in fan reveal and crisp tap zoom.
+ * - variant="editorial" (Portrait 02): Soft tilted warm-linen gallery card.
+ * Both disable browser long-press menus/dragging so holding plays only the animation.
  */
 export function PortraitFrame({
   src,
@@ -37,14 +39,135 @@ export function PortraitFrame({
   tone = 'light',
   variant = 'editorial',
 }: PortraitFrameProps) {
+  const figureRef = useRef<HTMLElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
-  const isArch = variant === 'arch';
+  const isFirstStyle = variant === 'arch';
   const isDark = tone === 'dark';
 
-  const outerShape = isArch ? 'rounded-t-[120px] rounded-b-[28px]' : 'rounded-[30px]';
-  const innerShape = isArch ? 'rounded-t-[114px] rounded-b-[24px]' : 'rounded-[26px]';
+  useEffect(() => {
+    const el = figureRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setRevealed(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  if (isFirstStyle) {
+    return (
+      <figure
+        ref={figureRef}
+        className={`mx-auto w-full max-w-[300px] sm:max-w-[322px] md:max-w-[350px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          revealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+        }`}
+      >
+        <div
+          onClick={() => setActive((v) => !v)}
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+          className="portrait-protected group relative mx-auto cursor-pointer select-none active:scale-[0.985] transition-transform duration-300 ease-out"
+        >
+          {/* Two clean fanned gallery cards behind the portrait that smoothly spread on reveal */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 -z-20 rounded-[22px] bg-[#2a2328] border border-[#e6d5b8]/14 shadow-[0_18px_40px_rgba(6,8,14,0.32)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              !revealed
+                ? 'rotate-0 translate-x-0 translate-y-0 opacity-0'
+                : active
+                  ? 'rotate-0 translate-x-0 translate-y-0 opacity-100'
+                  : '-rotate-[5deg] -translate-x-2.5 translate-y-1.5 opacity-100'
+            }`}
+          />
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 -z-10 rounded-[22px] bg-[#f0e3d6]/90 border border-[#e6d5b8]/40 shadow-[0_16px_38px_rgba(6,8,14,0.28)] transition-transform duration-700 delay-75 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              !revealed
+                ? 'rotate-0 translate-x-0 translate-y-0 opacity-0'
+                : active
+                  ? 'rotate-0 translate-x-0 translate-y-0 opacity-100'
+                  : 'rotate-[3.5deg] translate-x-2 translate-y-1 opacity-100'
+            }`}
+          />
+
+          {/* Clean modern full-width rounded portrait card */}
+          <div
+            className={`relative overflow-hidden rounded-[22px] bg-[#faf3eb] shadow-[0_24px_58px_rgba(8,10,18,0.48)] ring-1 ring-[#fff8ef]/65 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              revealed ? 'scale-100' : 'scale-[0.95]'
+            }`}
+          >
+            <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#faf1e8]">
+              {failed ? (
+                <div className="flex h-full w-full items-center justify-center p-6 text-center font-serif italic text-xl text-[#6d3d46]">
+                  Nandini
+                </div>
+              ) : (
+                <img
+                  src={src}
+                  alt={alt}
+                  draggable={false}
+                  referrerPolicy="no-referrer"
+                  loading="eager"
+                  decoding="async"
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
+                  onError={() => setFailed(true)}
+                  className={`portrait-protected pointer-events-none h-full w-full object-cover object-[50%_18%] mix-blend-multiply transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] brightness-[1.03] contrast-[1.05] saturate-[1.06] ${
+                    active ? 'scale-[1.045]' : 'scale-100'
+                  }`}
+                />
+              )}
+
+              {/* Subtle bottom gradient inside image for soft finish */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-14"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(32, 18, 24, 0.16) 0%, transparent 100%)',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {(caption || meta) && (
+          <figcaption
+            className="mt-5 flex flex-col items-center gap-1 text-center"
+            style={{ textShadow: '0 2px 12px rgba(8, 10, 18, 0.65)' }}
+          >
+            {meta && (
+              <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#e6c69e]">
+                {meta}
+              </span>
+            )}
+            {caption && (
+              <span className="font-serif italic text-[20px] leading-snug tracking-tight text-[#f8f0e4]">
+                {caption}
+              </span>
+            )}
+          </figcaption>
+        )}
+      </figure>
+    );
+  }
+
+  // Portrait 02 — soft tilted warm-linen editorial card
+  const outerShape = 'rounded-[30px]';
+  const innerShape = 'rounded-[26px]';
 
   const backdropStyle = isDark
     ? {
@@ -78,23 +201,26 @@ export function PortraitFrame({
   const metaClass = isDark ? 'text-[#d8b48e]' : 'text-[#8e4652]';
 
   return (
-    <figure className="mx-auto w-full max-w-[318px] md:max-w-[356px]">
+    <figure
+      ref={figureRef}
+      className={`mx-auto w-full max-w-[318px] md:max-w-[356px] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        revealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'
+      }`}
+    >
       <div
         onClick={() => setActive((v) => !v)}
         onContextMenu={(e) => e.preventDefault()}
         onDragStart={(e) => e.preventDefault()}
         className={`portrait-protected group relative cursor-pointer transition-transform duration-500 ease-out active:scale-[0.985] ${
-          !isArch && !active ? '-rotate-[1.1deg] hover:rotate-0' : 'rotate-0'
+          !active ? '-rotate-[1.1deg] hover:rotate-0' : 'rotate-0'
         }`}
       >
-        {/* Ambient luminous glow behind the portrait matching the scene mood */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -inset-8 -z-20 rounded-full"
           style={haloStyle}
         />
 
-        {/* Delicate offset sculptural wireframe (modern gallery depth, zero wooden frame) */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 -z-10 border transition-transform duration-500 ease-out ${outerShape} ${offsetBorderClass} ${
@@ -102,39 +228,32 @@ export function PortraitFrame({
           }`}
         />
 
-        {/* Delicate starlight glints echoing the 3D golden motes */}
         <FourPointStar
-          className={`pointer-events-none absolute -top-2.5 z-20 h-4 w-4 transition-transform duration-500 ${
-            isArch ? 'left-7 text-[#e6c69c]' : 'right-6 text-[#b36c6e]'
-          } ${active ? 'scale-125 rotate-45' : ''}`}
-        />
-        <FourPointStar
-          className={`pointer-events-none absolute z-20 h-2.5 w-2.5 ${
-            isArch ? 'top-14 -right-2 text-[#f0d8b6]/80' : '-bottom-2 left-8 text-[#c98f70]/85'
+          className={`pointer-events-none absolute -top-2.5 right-6 z-20 h-4 w-4 text-[#b36c6e] transition-transform duration-500 ${
+            active ? 'scale-125 rotate-45' : ''
           }`}
         />
+        <FourPointStar
+          className="pointer-events-none absolute -bottom-2 left-8 z-20 h-2.5 w-2.5 text-[#c98f70]/85"
+        />
 
-        {/* Main borderless luminous portrait card */}
         <div
           className={`relative overflow-hidden border p-[3px] ${outerShape} ${cardShellClass}`}
           style={{
-            background: isDark
-              ? 'linear-gradient(155deg, rgba(236, 204, 168, 0.55) 0%, rgba(168, 108, 114, 0.25) 52%, rgba(236, 204, 168, 0.38) 100%)'
-              : 'linear-gradient(155deg, rgba(255, 252, 248, 0.92) 0%, rgba(226, 178, 168, 0.52) 55%, rgba(204, 152, 128, 0.45) 100%)',
+            background:
+              'linear-gradient(155deg, rgba(255, 252, 248, 0.92) 0%, rgba(226, 178, 168, 0.52) 55%, rgba(204, 152, 128, 0.45) 100%)',
           }}
         >
           <div
             className={`relative w-full overflow-hidden ${aspectClass} ${innerShape}`}
             style={backdropStyle}
           >
-            {/* Soft blush-gold inner halo behind the watercolor */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
-                background: isArch
-                  ? 'radial-gradient(circle at 50% 24%, rgba(234, 178, 146, 0.22) 0%, transparent 56%)'
-                  : 'radial-gradient(circle at 82% 18%, rgba(228, 166, 158, 0.26) 0%, transparent 52%)',
+                background:
+                  'radial-gradient(circle at 82% 18%, rgba(228, 166, 158, 0.26) 0%, transparent 52%)',
               }}
             />
 
@@ -153,29 +272,24 @@ export function PortraitFrame({
                 onContextMenu={(e) => e.preventDefault()}
                 onDragStart={(e) => e.preventDefault()}
                 onError={() => setFailed(true)}
-                className={`portrait-protected pointer-events-none relative z-10 h-full w-full mix-blend-multiply transition-transform duration-700 ease-out brightness-[1.04] contrast-[1.06] saturate-[1.07] object-cover ${
-                  isArch ? 'object-[58%_top]' : 'object-top'
-                } ${active ? 'scale-[1.04]' : ''}`}
+                className={`portrait-protected pointer-events-none relative z-10 h-full w-full mix-blend-multiply transition-transform duration-700 ease-out brightness-[1.04] contrast-[1.06] saturate-[1.07] object-cover object-top ${
+                  active ? 'scale-[1.04]' : ''
+                }`}
               />
             )}
 
-            {/* Ultra-subtle bottom edge fade so the portrait melts cleanly into the theme */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16"
               style={{
-                background: isDark
-                  ? 'linear-gradient(to top, rgba(28, 22, 30, 0.36) 0%, rgba(28, 22, 30, 0.08) 55%, transparent 100%)'
-                  : 'linear-gradient(to top, rgba(132, 68, 72, 0.14) 0%, transparent 100%)',
+                background:
+                  'linear-gradient(to top, rgba(132, 68, 72, 0.14) 0%, transparent 100%)',
               }}
             />
 
-            {/* Minimal inner rim hairline for crisp luxury print finish */}
             <div
               aria-hidden="true"
-              className={`pointer-events-none absolute inset-1.5 z-20 border ${innerShape} ${
-                isDark ? 'border-[#6d423e]/10' : 'border-[#8d4b52]/10'
-              }`}
+              className={`pointer-events-none absolute inset-1.5 z-20 border ${innerShape} border-[#8d4b52]/10`}
             />
           </div>
         </div>
